@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NavisPort - Smart Port Management System</title>
+    <meta name="description" content="State-of-the-art maritime operations portal, container tracking, berth allocation optimizer, and cargo logistics console.">
+    <!-- Link CSS -->
+    <link rel="stylesheet" href="style.css">
+    <!-- CDN Icons and Charting Libraries -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+</head>
+<body class="dark-theme">
+
+    <!-- 1. AUTHENTICATION SECTION (Visible when not logged in) -->
+    <div id="auth-section" class="auth-wrapper">
+        <!-- Log In Card -->
+        <div id="auth-login-card" class="auth-card">
+            <div class="auth-logo">
+                <i data-lucide="anchor"></i>
+                <span>NavisPort</span>
+            </div>
+            <h2 class="auth-title">Welcome Back</h2>
+            <p class="auth-subtitle">Sign in to access your Port Terminal Dashboard</p>
+            <form id="login-form" onsubmit="handleLogin(event)">
+                <div class="form-group">
+                    <label class="form-label" for="login-email">Email Address</label>
+                    <div class="input-wrapper">
+                        <i class="input-icon" data-lucide="mail"></i>
+                        <input class="form-control" type="email" id="login-email" required placeholder="name@port.com">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="login-password">Password</label>
+                    <div class="input-wrapper">
+                        <i class="input-icon" data-lucide="lock"></i>
+                        <input class="form-control" type="password" id="login-password" required placeholder="••••••••">
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">
+                    <i data-lucide="log-in"></i> Sign In
+                </button>
+            </form>
+            <div class="auth-links">
+                <a href="#" onclick="showAuthCard('forgot')">Forgot password?</a> | 
+                <a href="#" onclick="showAuthCard('register')">Create account</a>
+            </div>
+        </div>
+
+        <!-- Register Card -->
+        <div id="auth-register-card" class="auth-card" style="display: none;">
+            <div class="auth-logo">
+                <i data-lucide="anchor"></i>
+                <span>NavisPort</span>
+            </div>
+            <h2 class="auth-title">Register Account</h2>
+            <p class="auth-subtitle">Create a port credential identity</p>
+            <form id="register-form" onsubmit="handleRegister(event)">
+                <div class="form-group">
+                    <label class="form-label" for="reg-name">Full Name</label>
+                    <div class="input-wrapper">
+                        <i class="input-icon" data-lucide="user"></i>
+                        <input class="form-control" type="text" id="reg-name" required placeholder="Captain Miller">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="reg-email">Email Address</label>
+                    <div class="input-wrapper">
+                        <i class="input-icon" data-lucide="mail"></i>
+                        <input class="form-control" type="email" id="reg-email" required placeholder="miller@port.com">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="reg-role">System Role</label>
+                    <div class="input-wrapper">
+                        <i class="input-icon" data-lucide="shield-check"></i>
+                        <select class="form-control form-control-select" id="reg-role" required>
+                            <option value="Admin">Admin</option>
+                            <option value="Port Manager">Port Manager</option>
+                            <option value="Customs Officer">Customs Officer</option>
+                            <option value="Shipping Company">Shipping Company</option>
+                            <option value="Warehouse Staff">Warehouse Staff</option>
+                            <option value="Truck Driver">Truck Driver</option>
+                            <option value="Customer">Customer</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="reg-password">Password</label>
+                    <div class="input-wrapper">
+                        <i class="input-icon" data-lucide="lock"></i>
+                        <input class="form-control" type="password" id="reg-password" required minlength="6" placeholder="••••••••">
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">
+                    <i data-lucide="user-plus"></i> Register
+                </button>
+            </form>
+            <div class="auth-links">
+                Already have an account? <a href="#" onclick="showAuthCard('login')">Sign In</a>
+            </div>
+        </div>
+
+        <!-- Forgot Password Card -->
+        <div id="auth-forgot-card" class="auth-card" style="display: none;">
+            <div class="auth-logo">
+                <i data-lucide="anchor"></i>
+                <span>NavisPort</span>
+            </div>
+            <h2 class="auth-title">Forgot Password</h2>
+            <p class="auth-subtitle">Verify email to recover your port account</p>
+            <form id="forgot-form" onsubmit="handleForgot(event)">
+                <div class="form-group">
+                    <label class="form-label" for="forgot-email">Email Address</label>
+                    <div class="input-wrapper">
+                        <i class="input-icon" data-lucide="mail"></i>
+                        <input class="form-control" type="email" id="forgot-email" required placeholder="registered@port.com">
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">
+                    <i data-lucide="send"></i> Send Verification Code
+                </button>
+            </form>
+            <div class="auth-links">
+                Back to <a href="#" onclick="showAuthCard('login')">Sign In</a>
+            </div>
+        </div>
+
+        <!-- Email Verification OTP Card -->
+        <div id="auth-verify-card" class="auth-card" style="display: none;">
+            <div class="auth-logo">
+                <i data-lucide="anchor"></i>
+                <span>NavisPort</span>
+            </div>
+            <h2 class="auth-title">Verify Email</h2>
+            <p class="auth-subtitle">Enter the 6-digit simulation code sent to your email</p>
+            <form id="verify-form" onsubmit="handleVerifyOTP(event)">
+                <div class="form-group">
+                    <label class="form-label" for="verify-code">Verification Code (Hint: Enter "123456")</label>
+                    <div class="input-wrapper">
+                        <i class="input-icon" data-lucide="key-round"></i>
+                        <input class="form-control" type="text" id="verify-code" required maxlength="6" placeholder="123456">
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">
+                    <i data-lucide="check-circle-2"></i> Verify Account
+                </button>
+            </form>
+        </div>
+
+        <!-- Password Reset Card -->
+        <div id="auth-reset-card" class="auth-card" style="display: none;">
+            <div class="auth-logo">
+                <i data-lucide="anchor"></i>
+                <span>NavisPort</span>
+            </div>
+            <h2 class="auth-title">Reset Password</h2>
+            <p class="auth-subtitle">Set your new system password</p>
+            <form id="reset-form" onsubmit="handleResetPassword(event)">
+                <div class="form-group">
+                    <label class="form-label" for="reset-pass">New Password</label>
+                    <div class="input-wrapper">
+                        <i class="input-icon" data-lucide="lock"></i>
+                        <input class="form-control" type="password" id="reset-pass" required minlength="6" placeholder="••••••••">
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">
+                    <i data-lucide="check-check"></i> Set New Password
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 2. MAIN APPLICATION CONTAINER (Visible when logged in) -->
+    <div id="app-section" class="app-container" style="display: none;">
+        
+        <!-- Left Sidebar Navigation -->
+        <aside class="sidebar" id="app-sidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-logo">
+                    <i data-lucide="anchor"></i>
+                    <span>NavisPort</span>
+                </div>
+            </div>
+            
+            <nav class="sidebar-nav">
+                <a class="nav-item active" onclick="switchModule('dashboard')" id="nav-dashboard">
+                    <i data-lucide="layout-dashboard"></i> <span>Dashboard</span>
+                </a>
+                <a class="nav-item" onclick="switchModule('vessels')" id="nav-vessels">
+                    <i data-lucide="ship"></i> <span>Vessel Management</span>
+                </a>
+                <a class="nav-item" onclick="switchModule('berths')" id="nav-berths">
+                    <i data-lucide="anchor"></i> <span>Berth Allocator</span>
+                </a>
+                <a class="nav-item" onclick="switchModule('cargo')" id="nav-cargo">
+                    <i data-lucide="package"></i> <span>Cargo Management</span>
+                </a>
+                <a class="nav-item" onclick="switchModule('containers')" id="nav-containers">
+                    <i data-lucide="box"></i> <span>Container RFID</span>
+                </a>
+                <a class="nav-item" onclick="switchModule('warehouses')" id="nav-warehouses">
+                    <i data-lucide="warehouse"></i> <span>Warehouse Map</span>
+                </a>
+                <a class="nav-item" onclick="switchModule('customs')" id="nav-customs">
+                    <i data-lucide="file-check"></i> <span>Customs Clearance</span>
+                </a>
+                <a class="nav-item" onclick="switchModule('trucks')" id="nav-trucks">
+                    <i data-lucide="truck"></i> <span>Truck Scheduler</span>
+                </a>
+                <a class="nav-item" onclick="switchModule('gates')" id="nav-gates">
+                    <i data-lucide="door-open"></i> <span>Gate Controller</span>
+                </a>
+                <a class="nav-item" onclick="switchModule('employees')" id="nav-employees">
+                    <i data-lucide="users"></i> <span>Employees</span>
+                </a>
+                <a class="nav-item" onclick="switchModule('billing')" id="nav-billing">
+                    <i data-lucide="credit-card"></i> <span>Billing & Invoice</span>
+                </a>
+                <a class="nav-item" onclick="switchModule('reports')" id="nav-reports">
+                    <i data-lucide="trending-up"></i> <span>Reports & Export</span>
+                </a>
+                <a class="nav-item" onclick="switchModule('settings')" id="nav-settings">
+                    <i data-lucide="settings"></i> <span>Settings</span>
+                </a>
+                <a class="nav-item" onclick="switchModule('ai')" id="nav-ai">
+                    <i data-lucide="sparkles"></i> <span>AI & Smart Engine</span>
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="user-avatar" id="sidebar-avatar">A</div>
+                <div class="user-info">
+                    <div class="user-name" id="sidebar-username">Guest User</div>
+                    <div class="user-role" id="sidebar-role">Admin</div>
+                </div>
+                <i data-lucide="log-out" class="btn-logout" title="Logout" onclick="handleLogout()"></i>
+            </div>
+        </aside>
+
+        <!-- Right Main Content Panel -->
+        <main class="main-wrapper">
+            
+            <!-- Top Header Action Bar -->
+            <header class="top-header">
+                <div class="header-title-container">
+                    <i data-lucide="menu" class="menu-toggle" onclick="toggleSidebar()"></i>
+                    <h2 class="header-title" id="module-title-display">Dashboard</h2>
+                </div>
+                
+                <div class="header-actions">
+                    <!-- Quick Role Switcher for Demo Purposes -->
+                    <div class="role-switcher-container">
+                        <label style="font-size: 0.75rem; color: var(--text-muted); margin-right: 6px;">Demo Role Switcher:</label>
+                        <select id="header-role-switcher" class="role-quick-switcher" onchange="simulateRoleSwitch(this.value)">
+                            <option value="Admin">Admin</option>
+                            <option value="Port Manager">Port Manager</option>
+                            <option value="Customs Officer">Customs Officer</option>
+                            <option value="Shipping Company">Shipping Company</option>
+                            <option value="Warehouse Staff">Warehouse Staff</option>
+                            <option value="Truck Driver">Truck Driver</option>
+                            <option value="Customer">Customer</option>
+                        </select>
+                    </div>
+
+                    <!-- Theme Toggle -->
+                    <button class="header-icon-btn" onclick="toggleTheme()" title="Toggle Dark/Light Mode">
+                        <i data-lucide="sun-moon"></i>
+                    </button>
+
+                    <!-- Notifications Drawer trigger -->
+                    <button class="header-icon-btn" onclick="toggleNotifDrawer()" title="Alerts Panel">
+                        <i data-lucide="bell"></i>
+                        <span class="header-badge" id="notif-badge-count">3</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Dynamic Body Content -->
+            <div class="content-body">
+                
+                <!-- [1] DASHBOARD PAGE -->
+                <section id="page-dashboard" class="module-page active">
+                    <div class="metrics-grid">
+                        <div class="metric-card">
+                            <div class="metric-info">
+                                <h3>Total Ships In Port</h3>
+                                <div class="metric-value" id="kpi-ships-port">0</div>
+                            </div>
+                            <div class="metric-icon-wrapper metric-blue"><i data-lucide="ship"></i></div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-info">
+                                <h3>Arriving Ships</h3>
+                                <div class="metric-value" id="kpi-ships-arriving">0</div>
+                            </div>
+                            <div class="metric-icon-wrapper metric-orange"><i data-lucide="ship"></i></div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-info">
+                                <h3>Berth Availability</h3>
+                                <div class="metric-value" id="kpi-berth-avail">0 / 8</div>
+                            </div>
+                            <div class="metric-icon-wrapper metric-green"><i data-lucide="anchor"></i></div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-info">
+                                <h3>Warehouse Space</h3>
+                                <div class="metric-value" id="kpi-warehouse-space">0%</div>
+                            </div>
+                            <div class="metric-icon-wrapper metric-purple"><i data-lucide="warehouse"></i></div>
+                        </div>
+                    </div>
+
+                    <!-- Layout Grid: Left Charts, Right Quick actions + Activities -->
+                    <div class="dashboard-grid">
+                        <div class="dashboard-panel">
+                            <div class="panel-header">
+                                <h3 class="panel-title"><i data-lucide="bar-chart-3"></i> Operations Summary</h3>
+                            </div>
+                            <div class="chart-container">
+                                <canvas id="dashboardChart"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="dashboard-panel" style="display: flex; flex-direction: column; gap: 20px;">
+                            <div>
+                                <div class="panel-header" style="margin-bottom: 12px;">
+                                    <h3 class="panel-title"><i data-lucide="zap"></i> Quick Operations</h3>
+                                </div>
+                                <div class="quick-actions-grid">
+                                    <div class="quick-action-btn" onclick="openAddShipModal()">
+                                        <i data-lucide="plus-circle"></i>
+                                        <span>Add Ship</span>
+                                    </div>
+                                    <div class="quick-action-btn" onclick="switchModule('berths')">
+                                        <i data-lucide="calendar"></i>
+                                        <span>Allocations</span>
+                                    </div>
+                                    <div class="quick-action-btn" onclick="openAddCargoModal()">
+                                        <i data-lucide="package-plus"></i>
+                                        <span>Add Cargo</span>
+                                    </div>
+                                    <div class="quick-action-btn" onclick="switchModule('gates')">
+                                        <i data-lucide="scan-face"></i>
+                                        <span>Gate Terminal</span>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div style="flex: 1;">
+                                <div class="panel-header" style="margin-bottom: 12px;">
+                                    <h3 class="panel-title"><i data-lucide="activity"></i> Audit Log</h3>
+                                </div>
+                                <div class="activities-list" id="dashboard-activities">
+                                    <!-- Dynamic Items -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- [2] SHIP / VESSEL MANAGEMENT -->
+                <section id="page-vessels" class="module-page">
+                    <div class="toolbar">
+                        <div class="search-box">
+                            <i data-lucide="search"></i>
+                            <input type="text" id="vessel-search-input" placeholder="Search by name, IMO, company..." oninput="filterVessels()">
+                        </div>
+                        <div class="filters-group">
+                            <select id="vessel-status-filter" class="filter-select" onchange="filterVessels()">
+                                <option value="All">All Statuses</option>
+                                <option value="In Port">In Port</option>
+                                <option value="Arriving">Arriving</option>
+                                <option value="Departing">Departing</option>
+                                <option value="Maintenance">Maintenance</option>
+                            </select>
+                            <button class="btn btn-primary" onclick="openAddShipModal()"><i data-lucide="plus"></i> Add Vessel</button>
+                        </div>
+                    </div>
+                    
+                    <div class="table-responsive">
+                        <table class="port-table" id="vessels-table">
+                            <thead>
+                                <tr>
+                                    <th>Vessel Name</th>
+                                    <th>IMO Number</th>
+                                    <th>Shipping Line</th>
+                                    <th>Captain</th>
+                                    <th>Berth</th>
+                                    <th>Arrival</th>
+                                    <th>Departure</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- Dynamic rows -->
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- [3] BERTH ALLOCATION -->
+                <section id="page-berths" class="module-page">
+                    <div class="ai-badge-header">
+                        <i data-lucide="sparkles"></i> Berth Operations Dashboard
+                    </div>
+                    
+                    <div class="berth-map" id="berths-grid-container">
+                        <!-- Dynamic Berth Cards -->
+                    </div>
+
+                    <div class="dashboard-panel">
+                        <div class="panel-header">
+                            <h3 class="panel-title"><i data-lucide="pie-chart"></i> Berth Occupancy Analysis</h3>
+                        </div>
+                        <div class="chart-container" style="height: 250px;">
+                            <canvas id="berthChart"></canvas>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- [4] CARGO LOGISTICS -->
+                <section id="page-cargo" class="module-page">
+                    <div class="toolbar">
+                        <div class="search-box">
+                            <i data-lucide="search"></i>
+                            <input type="text" id="cargo-search-input" placeholder="Search owner, destination, items..." oninput="filterCargo()">
+                        </div>
+                        <div class="filters-group">
+                            <select id="cargo-status-filter" class="filter-select" onchange="filterCargo()">
+                                <option value="All">All Customs Statuses</option>
+                                <option value="Pending">Pending Clearance</option>
+                                <option value="Approved">Cleared</option>
+                                <option value="Rejected">Rejected</option>
+                            </select>
+                            <button class="btn btn-primary" onclick="openAddCargoModal()"><i data-lucide="plus"></i> Register Cargo</button>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="port-table" id="cargo-table">
+                            <thead>
+                                <tr>
+                                    <th>Cargo ID</th>
+                                    <th>Description</th>
+                                    <th>Weight (Tons)</th>
+                                    <th>Owner</th>
+                                    <th>Destination</th>
+                                    <th>Warehouse Sec</th>
+                                    <th>Customs Status</th>
+                                    <th>Handling Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- Dynamic rows -->
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- [5] CONTAINER TRACKING -->
+                <section id="page-containers" class="module-page">
+                    <div class="toolbar">
+                        <div style="display: flex; gap: 12px; flex: 1;">
+                            <div class="search-box" style="flex: 1;">
+                                <i data-lucide="search"></i>
+                                <input type="text" id="container-search-input" placeholder="Enter Container RFID / ID...">
+                            </div>
+                            <button class="btn btn-primary" onclick="searchContainer()"><i data-lucide="scan-barcode"></i> Track Container</button>
+                        </div>
+                    </div>
+
+                    <div id="container-tracking-result" style="display: none;">
+                        <div class="container-tracking-card">
+                            <div class="qr-section">
+                                <div class="qr-placeholder" id="container-qr-canvas-wrapper">
+                                    <canvas id="container-qr-canvas"></canvas>
+                                </div>
+                                <h4 style="font-weight: 700;" id="container-display-id">CON-930492</h4>
+                                <span class="status-badge badge-green" style="margin-top: 8px;" id="container-display-status">Offloaded</span>
+                            </div>
+
+                            <div style="display: flex; flex-direction: column; gap: 16px;">
+                                <h3 style="font-size: 1.2rem; border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">RFID Telemetry & Cargo Specifications</h3>
+                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; font-size: 0.85rem;">
+                                    <div><strong>Cargo Owner:</strong> <span id="container-display-owner">BlueWater Shipping</span></div>
+                                    <div><strong>Weight:</strong> <span id="container-display-weight">24 Tons</span></div>
+                                    <div><strong>Assigned Truck:</strong> <span id="container-display-truck">TRK-4929</span></div>
+                                    <div><strong>Warehouse Location:</strong> <span id="container-display-warehouse">Section B</span></div>
+                                </div>
+
+                                <h4 style="margin-top: 10px; font-size: 0.95rem;">Movement History</h4>
+                                <div class="timeline" id="container-timeline">
+                                    <!-- Timeline events dynamically generated -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="dashboard-panel" id="no-container-searched">
+                        <div style="text-align: center; padding: 40px; color: var(--text-muted);">
+                            <i data-lucide="box" style="font-size: 3rem; margin-bottom: 14px;"></i>
+                            <p>Enter a container RFID code above to query full tracking timeline and scan QR data.</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- [6] WAREHOUSE MANAGEMENT -->
+                <section id="page-warehouses" class="module-page">
+                    <div class="ai-badge-header">
+                        <i data-lucide="warehouse"></i> Real-time Warehouse Storage Map
+                    </div>
+
+                    <div class="warehouse-grid-map" id="warehouses-map-container">
+                        <!-- Dynamic Section Cards -->
+                    </div>
+
+                    <div class="dashboard-panel">
+                        <div class="panel-header">
+                            <h3 class="panel-title"><i data-lucide="alert-triangle"></i> Register Storage Alert / Damaged Goods</h3>
+                        </div>
+                        <form id="damage-report-form" onsubmit="reportDamagedGoods(event)">
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px;">
+                                <div class="form-group" style="margin-bottom: 0;">
+                                    <label class="form-label" for="damage-cargo-select">Select Cargo Item</label>
+                                    <select class="form-control form-control-select" id="damage-cargo-select" style="padding-left: 14px;" required>
+                                        <!-- Dynamic options -->
+                                    </select>
+                                </div>
+                                <div class="form-group" style="margin-bottom: 0;">
+                                    <label class="form-label" for="damage-severity">Severity Level</label>
+                                    <select class="form-control form-control-select" id="damage-severity" style="padding-left: 14px;" required>
+                                        <option value="Minor Scratch">Minor Scratch</option>
+                                        <option value="Medium Leakage / Dents">Medium Leakage / Dents</option>
+                                        <option value="Critical Damage / Destroyed">Critical Damage / Destroyed</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="damage-notes">Damage Description / Audit Notes</label>
+                                <textarea class="form-control" id="damage-notes" rows="2" style="padding-left: 14px;" placeholder="Details about cargo condition..." required></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-danger"><i data-lucide="alert-octagon"></i> Log Damaged Goods</button>
+                        </form>
+                    </div>
+                </section>
+
+                <!-- [7] CUSTOMS CLEARANCE -->
+                <section id="page-customs" class="module-page">
+                    <div class="customs-grid">
+                        <!-- Customs Queue -->
+                        <div class="dashboard-panel">
+                            <div class="panel-header">
+                                <h3 class="panel-title"><i data-lucide="file-warning"></i> Customs Submissions Queue</h3>
+                            </div>
+                            <div class="table-responsive" style="max-height: 400px;">
+                                <table class="port-table" style="font-size: 0.85rem;">
+                                    <thead>
+                                        <tr>
+                                            <th>Cargo ID</th>
+                                            <th>Owner</th>
+                                            <th>Declared Value</th>
+                                            <th>Inspection</th>
+                                            <th>Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="customs-queue-table-body">
+                                        <!-- Dynamic rows -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Customs Document Preview Panel -->
+                        <div class="customs-preview-panel">
+                            <h3 style="font-size: 1.1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; margin-bottom: 16px;">
+                                <i data-lucide="file-text"></i> Cargo Manifest Reviewer
+                            </h3>
+                            <div id="customs-preview-empty" style="text-align: center; padding: 40px; color: var(--text-muted);">
+                                Click "Review" on any item in the queue to load cargo manifest certificates.
+                            </div>
+                            <div id="customs-preview-content" style="display: none;">
+                                <div class="document-view-container" id="customs-manifest-text">
+                                    <!-- Generated text mock manifest -->
+                                </div>
+                                <div style="display: flex; gap: 12px; justify-content: flex-end;">
+                                    <button class="btn btn-secondary" onclick="requestCustomsDetails()"><i data-lucide="help-circle"></i> Info Request</button>
+                                    <button class="btn btn-danger" onclick="rejectCustoms()"><i data-lucide="x-circle"></i> Reject</button>
+                                    <button class="btn btn-primary" onclick="approveCustoms()"><i data-lucide="check-square"></i> Approve & Clear</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- [8] TRUCK SCHEDULING -->
+                <section id="page-trucks" class="module-page">
+                    <div class="toolbar">
+                        <h3 style="font-size: 1.1rem;"><i data-lucide="calendar"></i> Daily Appointment Scheduler</h3>
+                        <button class="btn btn-primary" onclick="openAddTruckModal()"><i data-lucide="plus"></i> Register Truck / Driver Slot</button>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="port-table" id="truck-table">
+                            <thead>
+                                <tr>
+                                    <th>Driver Name</th>
+                                    <th>License plate</th>
+                                    <th>Assigned Slot</th>
+                                    <th>Target Cargo ID</th>
+                                    <th>Gate Pass Status</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- Dynamic rows -->
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- [9] GATE CONTROLLER -->
+                <section id="page-gates" class="module-page">
+                    <div class="gate-scanner-wrapper">
+                        <!-- Camera feed emulator -->
+                        <div class="dashboard-panel" style="display: flex; flex-direction: column;">
+                            <div class="panel-header">
+                                <h3 class="panel-title"><i data-lucide="camera"></i> Gate Terminal Scanner (Simulated)</h3>
+                            </div>
+                            <div class="camera-feed-box" id="scanner-box">
+                                <div class="scanner-laser" id="scanner-laser" style="display:none;"></div>
+                                <div class="feed-text" id="scanner-feed-text">GATE CAMERA FEED: STANDBY</div>
+                            </div>
+                            <div style="margin-top: 16px; display: flex; gap: 12px;">
+                                <input type="text" class="form-control" id="scanner-pass-code" style="padding-left: 14px;" placeholder="Input barcode / gate pass ID manually">
+                                <button class="btn btn-primary" onclick="triggerGateScan()"><i data-lucide="aperture"></i> Scan Gate Pass</button>
+                            </div>
+                            <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 10px;">
+                                💡 *Demo Tip*: Copy the "Gate Pass ID" from the Truck Scheduler slot and scan it here!
+                            </div>
+                        </div>
+
+                        <!-- Scan Results & Live Entry/Exit Logs -->
+                        <div class="dashboard-panel">
+                            <div class="panel-header">
+                                <h3 class="panel-title"><i data-lucide="clipboard-list"></i> Gate Entry / Exit logs</h3>
+                            </div>
+                            <div class="table-responsive" style="max-height: 350px;">
+                                <table class="port-table" style="font-size: 0.8rem;">
+                                    <thead>
+                                        <tr>
+                                            <th>Timestamp</th>
+                                            <th>Plate #</th>
+                                            <th>Driver</th>
+                                            <th>Direction</th>
+                                            <th>Verification</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="gate-logs-body">
+                                        <!-- Dynamic entries -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- [10] EMPLOYEE MANAGEMENT -->
+                <section id="page-employees" class="module-page">
+                    <div class="toolbar">
+                        <div class="search-box">
+                            <i data-lucide="search"></i>
+                            <input type="text" id="employee-search-input" placeholder="Search by name, role, dept..." oninput="filterEmployees()">
+                        </div>
+                        <button class="btn btn-primary" onclick="openAddEmployeeModal()"><i data-lucide="user-plus"></i> Add Employee</button>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="port-table" id="employees-table">
+                            <thead>
+                                <tr>
+                                    <th>Employee ID</th>
+                                    <th>Name</th>
+                                    <th>Role</th>
+                                    <th>Department</th>
+                                    <th>Shift Plan</th>
+                                    <th>Attendance Status</th>
+                                    <th>Contact</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- Dynamic rows -->
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- [11] BILLING & INVOICES -->
+                <section id="page-billing" class="module-page">
+                    <div class="toolbar">
+                        <h3 style="font-size: 1.1rem;"><i data-lucide="wallet"></i> Billing Invoices & Accounts</h3>
+                        <button class="btn btn-primary" onclick="openGenerateInvoiceModal()"><i data-lucide="file-plus"></i> Generate Custom Invoice</button>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="port-table" id="billing-table">
+                            <thead>
+                                <tr>
+                                    <th>Invoice #</th>
+                                    <th>Consignee / Owner</th>
+                                    <th>Vessel Reference</th>
+                                    <th>Handling Charges</th>
+                                    <th>Total Due</th>
+                                    <th>Due Date</th>
+                                    <th>Payment Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- Dynamic rows -->
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- [12] REPORTS & EXPORT -->
+                <section id="page-reports" class="module-page">
+                    <div class="metrics-grid">
+                        <div class="metric-card">
+                            <div class="metric-info">
+                                <h3>Mean Turnaround Time</h3>
+                                <div class="metric-value">6.8 hrs</div>
+                            </div>
+                            <div class="metric-icon-wrapper metric-green"><i data-lucide="clock"></i></div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-info">
+                                <h3>Total Port Revenue</h3>
+                                <div class="metric-value" id="reports-total-rev">$124,800</div>
+                            </div>
+                            <div class="metric-icon-wrapper metric-blue"><i data-lucide="dollar-sign"></i></div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-info">
+                                <h3>Cargo Processed</h3>
+                                <div class="metric-value">4,929 Tons</div>
+                            </div>
+                            <div class="metric-icon-wrapper metric-purple"><i data-lucide="anchor"></i></div>
+                        </div>
+                    </div>
+
+                    <div class="toolbar">
+                        <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+                            <label class="form-label" style="margin-bottom: 0;">Date Range:</label>
+                            <input type="date" class="filter-select" id="report-start-date" value="2026-07-01">
+                            <label class="form-label" style="margin-bottom: 0;">to</label>
+                            <input type="date" class="filter-select" id="report-end-date" value="2026-07-31">
+                        </div>
+                        <div class="filters-group">
+                            <button class="btn btn-secondary" onclick="exportDataCSV()"><i data-lucide="download"></i> Export CSV Data</button>
+                            <button class="btn btn-primary" onclick="simulatePDFPrint()"><i data-lucide="printer"></i> Print PDF Report</button>
+                        </div>
+                    </div>
+
+                    <div class="dashboard-grid">
+                        <div class="dashboard-panel">
+                            <div class="panel-header">
+                                <h3 class="panel-title"><i data-lucide="pie-chart"></i> Revenue Allocation Share</h3>
+                            </div>
+                            <div class="chart-container" style="height: 250px;">
+                                <canvas id="reportsChart"></canvas>
+                            </div>
+                        </div>
+                        <div class="dashboard-panel">
+                            <div class="panel-header">
+                                <h3 class="panel-title"><i data-lucide="shield-alert"></i> Key Performance Indicators</h3>
+                            </div>
+                            <div style="display: flex; flex-direction: column; gap: 16px; font-size: 0.9rem;">
+                                <div>
+                                    <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+                                        <span>Customs Processing Efficiency</span>
+                                        <strong>94.2%</strong>
+                                    </div>
+                                    <div class="berth-utilization-bar"><div class="berth-utilization-progress" style="width: 94.2%; background-color: var(--color-available);"></div></div>
+                                </div>
+                                <div>
+                                    <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+                                        <span>Berth Utilization Index</span>
+                                        <strong>81%</strong>
+                                    </div>
+                                    <div class="berth-utilization-bar"><div class="berth-utilization-progress" style="width: 81%; background-color: var(--accent-secondary);"></div></div>
+                                </div>
+                                <div>
+                                    <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+                                        <span>Gate Clearance Waiting Delay</span>
+                                        <strong>Less than 5 mins</strong>
+                                    </div>
+                                    <div class="berth-utilization-bar"><div class="berth-utilization-progress" style="width: 98%; background-color: var(--color-available);"></div></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- [13] SETTINGS -->
+                <section id="page-settings" class="module-page">
+                    <div class="dashboard-grid" style="grid-template-columns: 1fr 1fr;">
+                        
+                        <!-- Role Permissions & Users list -->
+                        <div class="dashboard-panel">
+                            <div class="panel-header">
+                                <h3 class="panel-title"><i data-lucide="shield-check"></i> System Users & RBAC Permissions</h3>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="port-table" style="font-size: 0.85rem;">
+                                    <thead>
+                                        <tr>
+                                            <th>Email</th>
+                                            <th>Name</th>
+                                            <th>Role</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="settings-users-body">
+                                        <!-- Dynamic entries -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- System Configurations -->
+                        <div class="dashboard-panel" style="display: flex; flex-direction: column; gap: 20px;">
+                            <div>
+                                <div class="panel-header">
+                                    <h3 class="panel-title"><i data-lucide="sliders-horizontal"></i> Configuration Settings</h3>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" for="settings-jwt-expiry">JWT Token Expiry (minutes)</label>
+                                    <input class="form-control" type="number" id="settings-jwt-expiry" style="padding-left:14px;" value="60">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" style="display: flex; align-items: center; gap: 8px;">
+                                        <input type="checkbox" id="settings-audio-alerts" checked> Enable Audio Alerts / Notifications Sound
+                                    </label>
+                                </div>
+                            </div>
+                            <div>
+                                <div class="panel-header">
+                                    <h3 class="panel-title"><i data-lucide="database"></i> Backup & Database Restore</h3>
+                                </div>
+                                <div style="display: flex; gap: 12px;">
+                                    <button class="btn btn-secondary" onclick="exportDatabaseJSON()"><i data-lucide="download-cloud"></i> Backup Database</button>
+                                    <button class="btn btn-outline" onclick="triggerDatabaseRestore()"><i data-lucide="upload-cloud"></i> Restore DB</button>
+                                    <input type="file" id="db-restore-input" style="display: none;" onchange="handleRestoreDatabase(event)">
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </section>
+
+                <!-- [14] AI & SMART FEATURES -->
+                <section id="page-ai" class="module-page">
+                    <div class="ai-badge-header">
+                        <i data-lucide="sparkles"></i> AI Intelligent Operations Engine
+                    </div>
+
+                    <div class="dashboard-grid">
+                        <div class="dashboard-panel" style="display: flex; flex-direction: column; gap: 20px;">
+                            <div>
+                                <h3 style="font-size: 1.1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 8px; margin-bottom: 14px;">
+                                    <i data-lucide="calendar"></i> Smart Berth Allocation Optimizer
+                                </h3>
+                                <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 12px;">
+                                    Evaluates incoming ship sizes, draft parameters, and cargo handling types to auto-calculate the ideal berth location.
+                                </p>
+                                <button class="btn btn-primary" onclick="optimizeBerthsAI()"><i data-lucide="cpu"></i> Run Berth Optimizer AI</button>
+                            </div>
+                            <div>
+                                <h3 style="font-size: 1.1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 8px; margin-bottom: 14px;">
+                                    <i data-lucide="sun"></i> Weather-based Scheduling adjustment
+                                </h3>
+                                <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 12px;">
+                                    Adapts ship queuing orders and scheduling according to live weather conditions to minimize container damage risks.
+                                </p>
+                                <button class="btn btn-secondary" onclick="runWeatherSchedulerAI()"><i data-lucide="cloud-lightning"></i> Calculate Weather Impact</button>
+                            </div>
+                        </div>
+
+                        <!-- Predictions Panel & Anomaly Logs -->
+                        <div class="dashboard-panel" style="display: flex; flex-direction: column; gap: 20px;">
+                            <div>
+                                <div class="panel-header">
+                                    <h3 class="panel-title"><i data-lucide="eye"></i> AI Anomaly Detector</h3>
+                                </div>
+                                <div class="activities-list" id="ai-anomaly-logs">
+                                    <!-- AI alerts log -->
+                                </div>
+                            </div>
+                            <div>
+                                <div class="panel-header">
+                                    <h3 class="panel-title"><i data-lucide="trending-up"></i> Cargo Demand Prediction (30-day Outlook)</h3>
+                                </div>
+                                <div class="chart-container" style="height: 180px;">
+                                    <canvas id="aiPredictionChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- 3. MODALS SYSTEM -->
+    
+    <!-- Modal: General Container wrapper -->
+    <div class="modal-overlay" id="port-modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title" id="port-modal-title">Operational Modal</h3>
+                <i data-lucide="x" class="modal-close" onclick="closeModal()"></i>
+            </div>
+            <div class="modal-body" id="port-modal-body">
+                <!-- Inner Modal content dynamically loaded -->
+            </div>
+            <div class="modal-footer" id="port-modal-footer">
+                <!-- Action buttons dynamic -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Notifications Slider Drawer (Slides out from right) -->
+    <div class="notification-drawer" id="notif-drawer">
+        <div class="notif-header">
+            <h3 style="font-size: 1.1rem; display: flex; align-items: center; gap: 8px;"><i data-lucide="bell"></i> Terminal Notifications</h3>
+            <i data-lucide="x" style="cursor: pointer;" onclick="toggleNotifDrawer()"></i>
+        </div>
+        <div class="notif-body" id="notif-drawer-list">
+            <!-- Dynamic notifications -->
+        </div>
+        <div style="padding: 12px; border-top: 1px solid var(--border-color); text-align: center;">
+            <button class="btn btn-outline btn-sm btn-block" onclick="markAllNotificationsAsRead()">Mark all as read</button>
+        </div>
+    </div>
+
+    <!-- Include Javascript Bundle -->
+    <script src="script.js"></script>
+</body>
+</html>
